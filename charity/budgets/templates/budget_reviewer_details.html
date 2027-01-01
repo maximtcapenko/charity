@@ -1,37 +1,79 @@
 {% extends 'base.html' %}
 {% block content %}
-<h2 class="mt-4">{{ reviewer.username }}</h2>
+{% load customtags %}
 
-<ol class="breadcrumb mb-4">
-  <li class="breadcrumb-item">
-    <a href="{% url 'funds:get_details' budget.fund_id %}">{{ budget.fund.name }}</a>
-  </li>
-  <li class="breadcrumb-item">
-    <a href="{% url 'budgets:get_list'%}">Budgets</a>
-  </li>
-  <li class="breadcrumb-item">
-    <a href="{% url 'budgets:get_details' budget.id %}?tab=reviewers">{{ budget.name }}</a>
-  </li>
-  <li class="breadcrumb-item active">Reviewer Details</li>
-</ol>
-<ul class="nav nav-pills mb-3">
-  {% for tab in tabs %}
-  <li class="nav-item" role="presentation">
-    {% if selected_tab == tab %}
-      <a href="?tab={{ tab }}" class="nav-link active">{{ tab|capfirst }}
-        <span class="badge bg-danger rounded-circle">{{ items_count }}</span>
-      </a>
-    {% else %}
-      <a href="?tab={{ tab }}" class="nav-link">{{ tab|capfirst }}</a>
-    {% endif %}
-  </li>
-  {% endfor %}
-</ul>
-<div>
-  {% for tab in tabs %}
-  {% if selected_tab == tab %}
-    {% include 'reviews/budget_'|add:tab|add:'_list.html' %}
-  {% endif %}
-  {% endfor %}
+<div class="container-fluid px-4">
+  <div class="d-flex justify-content-between align-items-center mt-4 mb-2">
+    <div>
+      <h2 class="mb-0 text-primary">{{ reviewer.username }}</h2>
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0">
+          <li class="breadcrumb-item"><a href="{% url 'funds:get_details' budget.fund_id %}"
+              class="text-decoration-none">{{ budget.fund.name }}</a></li>
+          <li class="breadcrumb-item"><a href="{% url 'budgets:get_list' %}" class="text-decoration-none">Budgets</a>
+          </li>
+          <li class="breadcrumb-item"><a href="{% url 'budgets:get_details' budget.id %}?tab=reviewers"
+              class="text-decoration-none">{{ budget.name }}</a></li>
+          <li class="breadcrumb-item active">Reviewer Details</li>
+        </ol>
+      </nav>
+    </div>
+  </div>
+
+  <hr class="mb-4">
+
+  <div class="row">
+    <div class="col-lg-8">
+      <ul class="nav nav-pills mb-3">
+        {% for tab in tabs %}
+        <li class="nav-item">
+          <a href="?tab={{ tab }}" class="nav-link {% if selected_tab == tab %}active shadow-sm{% endif %} me-2">
+            {{ tab|capfirst }}
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+          {% for tab in tabs %}
+          {% if selected_tab == tab %}
+          {% include 'reviews/budget_'|add:tab|add:'_list.html' %}
+          {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-transparent border-0 pt-4">
+          <h5 class="mb-0">Reviewer Info</h5>
+        </div>
+        <div class="card-body">
+          <div class="mb-4 p-3 bg-light rounded border text-center">
+            {% if reviewer.volunteer_profile %}
+            <div class="mb-2">{{ reviewer.volunteer_profile|cover:96 }}</div>
+            <a href="{% url 'funds:get_volunteer_details' reviewer.volunteer_profile.id %}"
+              class="h6 fw-bold text-decoration-none d-block mb-0">{{ reviewer|user_full_name }}</a>
+            <small class="text-muted">{{ reviewer.volunteer_profile.title|default:"Volunteer Member" }}</small>
+            {% else %}
+            <span class="h6 fw-bold">{{ reviewer|user_full_name }}</span>
+            {% endif %}
+          </div>
+
+          <div class="small d-flex flex-column gap-2">
+            <div>
+              <span class="text-muted">Email:</span> {{ reviewer.email|default:"—" }}
+            </div>
+            <div>
+              <span class="text-muted">Phone:</span>
+              {{ reviewer.volunteer_profile.mobile_phone|phone_number|default:"—" }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 {% endblock %}

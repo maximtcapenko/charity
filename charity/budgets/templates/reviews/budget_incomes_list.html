@@ -1,31 +1,57 @@
-<div class="card mb-4">
-    <div class="card-header">
-      <i class="fas fa-sack-dollar"></i>
-       Incomes
-    </div>
-    <div class="card-body">
-      <table class="table table-striped">
-        <tbody>
-          {% for income in page %}
-            <tr>
-              <td class="col-2 align-middle">
-                <h6>
-                  <i class="fa-solid fa-dollar-sign fa-sm"></i>
-                  <a href="{% url 'budgets:get_income_details' income.budget_id income.id %}">{{ income.amount }}</a>
-                </h6>
-                {{ income.date_created }}
-              </td>
-               <td class="align-middle">
-                    <ul>
-                    {% for approvement in income.approvements.all %}
-                       <li> {{ approvement.date_created }} {% include 'partials/td_approvement_part.html' %}</li>
-                    {% endfor %}
-                    </ul>
-               </td>
-             </tr>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0 text-muted"><i class="fa-solid fa-file-invoice-dollar me-2"></i>Reviewed Incomes</h5>
+  <span class="badge bg-white text-dark border fw-normal"><strong>{{ items_count }}</strong> Records</span>
+</div>
+
+<div class="table-responsive">
+  <table class="table table-hover align-middle mb-0">
+    <thead class="table-light small text-uppercase">
+      <tr>
+        <th class="ps-4" style="width: 25%;">Amount & Date</th>
+        <th style="width: 25%;">Status</th>
+        <th style="width: 25%;">Reviewer Decision</th>
+        <th class="pe-4" style="width: 25%;">Reviewed On</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for income in page %}
+      <tr>
+        <td class="ps-4">
+          <div class="fw-bold text-success">
+            <i class="fa-solid fa-dollar-sign fa-xs"></i>
+            <a href="{% url 'budgets:get_income_details' budget.id income.id %}"
+              class="text-decoration-none text-success">{{ income.amount|floatformat:'2g' }}</a>
+          </div>
+          <small class="text-muted" style="font-size: 0.75rem;">{{ income.date_created|date:"M d, Y" }}</small>
+        </td>
+        <td>
+          {% include 'partials/td_approvement_part.html' with approvement=income.approvement %}
+        </td>
+        <td>
+          {% for approvement in income.reviewer_approvements %}
+          <div class="d-flex align-items-center" style="min-height: 24px;">
+            {% include 'partials/td_approvement_part.html' %}
+          </div>
           {% endfor %}
-        </tbody>
-      </table>
-      {% include 'paginator.html' with obj_page=page %}
-    </div>
-  </div>
+        </td>
+        <td class="pe-4">
+          {% for approvement in income.reviewer_approvements %}
+          <div class="d-flex align-items-center small text-muted" style="min-height: 24px;">
+            {{ approvement.date_created|date:"M d, Y H:i" }}
+          </div>
+          {% endfor %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="4" class="text-center py-5 text-muted">
+          <i class="fa-solid fa-receipt fs-2 mb-2 d-block opacity-25"></i>
+          No reviewed incomes found.
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% include 'paginator.html' with obj_page=page %}

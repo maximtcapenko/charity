@@ -1,5 +1,5 @@
 import uuid
-from django.db.models import Exists, Q, OuterRef
+from django.db.models import Exists, Q, OuterRef, Prefetch
 from django.shortcuts import redirect, render, get_object_or_404
 from django.contrib.auth.decorators import user_passes_test
 from django.core.paginator import Paginator
@@ -494,11 +494,15 @@ def get_reviewer_details(request, id, reviewer_id):
         'incomes': lambda budget, reviewer:
             Income.objects.filter(Q(budget=budget) & Exists(Approvement.objects.filter(
                 approved_incomes=OuterRef('pk'), author=reviewer)))
-        .prefetch_related('approvements'),
+        .prefetch_related(Prefetch(
+            'approvements', queryset=Approvement.objects.filter(author=reviewer),
+            to_attr='reviewer_approvements')),
         'expenses': lambda budget, reviewer:
             Expense.objects.filter(Q(budget=budget) & Exists(Approvement.objects.filter(
                 approved_expenses=OuterRef('pk'), author=reviewer)))
-        .prefetch_related('approvements'),
+        .prefetch_related(Prefetch(
+            'approvements', queryset=Approvement.objects.filter(author=reviewer),
+            to_attr='reviewer_approvements')),
     }
 
     tab = request.GET.get('tab', default_tab)

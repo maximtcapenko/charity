@@ -31,18 +31,18 @@ def phone_number(number):
 @register.filter(is_safe=True)
 def cover(item, arg=33):
     if item.cover:
-        result = f'<img src="{ item.cover.url }"  height={arg} width={arg}  class="rounded-circle"/>'
+        result = f'<img src="{ item.cover.url }"  height={arg} width={arg}  class="rounded-circle" style="object-fit: cover;"/>'
     else:
-        result = f'<img src="..."  height={arg} width={arg}  class="rounded-circle"/>'
+        result = f'<img src="..."  height={arg} width={arg}  class="rounded-circle" style="object-fit: cover;"/>'
     return mark_safe(result)
 
 
 @register.filter(is_safe=True)
 def thumbnail(item, arg=30):
     if item.cover:
-        result = f'<img src="{ item.cover.url }"  height={arg} width={arg}  class="rounded"/>'
+        result = f'<img src="{ item.cover.url }"  height={arg} width={arg}  class="rounded" style="object-fit: cover;"/>'
     else:
-        result = f'<img src="..."  height={arg} width={arg}  class="rounded"/>'
+        result = f'<img src="..."  height={arg} width={arg}  class="rounded" style="object-fit: cover;"/>'
     return mark_safe(result)
 
 
