@@ -46,7 +46,7 @@ class ProcessFormTest(TestCase):
             'fund': self.fund.id,
             'is_inactive': False
         }
-        form = CreateProcessForm(data=data)
+        form = CreateProcessForm(data=data, initial={'fund': self.fund})
         self.assertTrue(form.is_valid())
 
     def test_create_process_state_form_valid(self):

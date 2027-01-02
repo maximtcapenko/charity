@@ -23,6 +23,14 @@ def get_budget_or_404(request, id):
         fund=request.user.fund), pk=id)
 
 
+def lock_budget(budget):
+    """
+    Locks the budget row until the end of the transaction and returns a fresh copy.
+    Everything that changes budget amounts or approvements takes this lock first.
+    """
+    return Budget.objects.select_for_update().get(pk=budget.pk)
+
+
 def validate_pre_requirements(request, instance, return_url, action=None):
     user = request.user
     should_raise_an_error = False

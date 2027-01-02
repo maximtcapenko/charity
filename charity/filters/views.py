@@ -167,5 +167,6 @@ def get_list(request, model_name):
 @require_GET
 def get_filed_value_input_details(request):
     field_id = request.GET.get('field_id')
-    field = get_object_or_404(CustomField, pk=field_id)
+    field = get_object_or_404(
+        CustomField.objects.filter(fund=request.user.fund), pk=field_id)
     return HttpResponse(json.dumps(ExpressionValueWidget.get_rendered_value_widget(request, field)))

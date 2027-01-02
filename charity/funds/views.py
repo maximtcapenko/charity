@@ -1,4 +1,4 @@
-from django.contrib.auth.decorators import user_passes_test
+from django.contrib.auth.decorators import permission_required, user_passes_test
 from django.core.paginator import Paginator
 from django.shortcuts import redirect, render, get_object_or_404
 from django.urls import reverse
@@ -39,7 +39,10 @@ def get_details(request, id):
         'volunteers': lambda fund: fund.volunteers.all(),
     }
 
-    fund = get_object_or_404(Fund, pk=id)
+    # only superusers may browse other funds (they use the fund list)
+    funds = Fund.objects.all() if request.user.is_superuser \
+        else Fund.objects.filter(pk=request.user.fund.id)
+    fund = get_object_or_404(funds, pk=id)
     tab = request.GET.get('tab', default_tab)
 
     if not tab in tabs:
@@ -184,6 +187,7 @@ def remove_contribution(request, id):
 
 
 @user_passes_test(user_should_be_volunteer)
+@permission_required('funds.add_volunteerprofile', raise_exception=True)
 @require_http_methods(['GET', 'POST'])
 def add_volunteer(request):
     return render_generic_form(

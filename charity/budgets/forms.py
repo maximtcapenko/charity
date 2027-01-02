@@ -12,7 +12,7 @@ from funds.models import Approvement, Contributor
 from funds.forms import CreateContributionForm
 from tasks.models import Expense, Task
 
-from .functional import get_budget_available_income
+from .functional import get_budget_available_income, lock_budget
 from .messages import Warnings
 from .models import Budget, Income, Contribution
 from .querysets import get_avaliable_for_select_contributions_queryset
@@ -105,6 +105,24 @@ class CreatePayoutExcessContributionForm(CreateContributionForm):
         self.form.contributor.queryset = Contributor.objects \
             .filter(fund=self.fund, is_internal=True)
 
+    def clean(self):
+        cleaned_data = super().clean()
+
+        # read under the lock, so two requests cannot both pay out
+        self.budget = lock_budget(self.budget)
+        if not should_be_approved(self.budget):
+            raise forms.ValidationError(Warnings.PAYOUT_BUDGET_IS_NOT_APPROVED)
+
+        if self.budget.payout_excess_contribution_id:
+            raise forms.ValidationError(Warnings.PAYOUT_ALREADY_MADE)
+
+        amount = self.budget.avaliable_income_amount
+        if amount <= 0:
+            raise forms.ValidationError(Warnings.PAYOUT_NO_EXCESS)
+
+        cleaned_data['amount'] = amount
+        return cleaned_data
+
     def save(self):
         self.instance.contribution_date = datetime.datetime.utcnow()
         contribution = super().save()
@@ -130,6 +148,7 @@ class CreateIncomeForm(
             queryset=get_avaliable_for_select_contributions_queryset(self.budget.fund), label='Contribution')
 
         self.form.budget.widget = forms.HiddenInput()
+        self.form.budget.disabled = True
         self.form.reviewer = user_model_choice_field(
             queryset=self.budget.reviewers, label='Reviewer')
 
@@ -140,12 +159,18 @@ class CreateIncomeForm(
         return super().save()
 
     def clean(self):
-        if should_be_approved(self.budget):
-            forms.ValidationError(
+        budget = lock_budget(self.budget)
+        if should_be_approved(budget):
+            raise forms.ValidationError(
                 Warnings.INCOME_CANNOT_BE_ADDED_BUDGET_HAS_BEEN_APPROVED)
 
-        contribution = self.cleaned_data['contribution']
-        amount = self.cleaned_data['amount']
+        contribution = self.cleaned_data.get('contribution')
+        amount = self.cleaned_data.get('amount')
+        if contribution is None or amount is None:
+            return self.cleaned_data
+
+        # one contribution can fund several budgets, so it needs its own lock
+        contribution = Contribution.objects.select_for_update().get(pk=contribution.pk)
         reserved_amount = contribution.incomes.aggregate(
             total=models.Sum('amount', default=0))['total']
 
@@ -175,6 +200,8 @@ class CreateExpenseForm(
 
         self.form.budget.widget = forms.HiddenInput()
         self.form.project.widget = forms.HiddenInput()
+        self.form.budget.disabled = True
+        self.form.project.disabled = True
         self.form.amount.initial = self.task.estimated_expense_amount
         self.form.amount.disabled = True
         self.form.reviewer = user_model_choice_field(
@@ -196,11 +223,16 @@ class CreateExpenseForm(
         return self.instance
 
     def clean(self):
-        if should_be_approved(self.budget):
-            forms.ValidationError(
+        budget = lock_budget(self.budget)
+        if should_be_approved(budget):
+            raise forms.ValidationError(
                 Warnings.EXPENSE_CANNOT_BE_ADDED_BUDGET_HAS_BEEN_APPROVED)
 
-        avaliable_income_amount = get_budget_available_income(self.budget)
+        # the view checked this before the lock was taken
+        if Task.objects.filter(pk=self.task.pk, expense__isnull=False).exists():
+            raise forms.ValidationError(Warnings.TASK_ALREADY_HAS_EXPENSE)
+
+        avaliable_income_amount = get_budget_available_income(budget)
 
         if self.task.estimated_expense_amount > avaliable_income_amount:
             raise forms.ValidationError(
@@ -234,6 +266,8 @@ class BaseApproveForm(
 
     def clean(self):
         target = self.target
+        lock_budget(target if isinstance(target, Budget) else target.budget)
+        target.refresh_from_db()
         if should_be_approved(target):
             '''TODO: make more complex validation 
             - if budget amount already used in planing, etc'''
@@ -269,6 +303,8 @@ class BaseApproveForm(
 class BudgetItemApproveForm(BaseApproveForm):
     def clean(self):
         """Validate user access"""
+        super().clean()
+
         if not self.target.reviewer_id:
             raise forms.ValidationError(Warnings.BUDGET_REVIEWER_NOT_ASSIGNED)
 
@@ -284,6 +320,7 @@ class BudgetItemApproveForm(BaseApproveForm):
 
 class ApproveBudgetForm(BaseApproveForm):
     def clean(self):
+        super().clean()
         budget = self.target
 
         """Validate user access"""

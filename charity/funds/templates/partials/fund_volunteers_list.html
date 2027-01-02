@@ -4,9 +4,11 @@
   <h5 class="mb-0 text-muted">
     <i class="fa-solid fa-hands-helping me-2 text-primary"></i>Volunteer Team
   </h5>
+  {% if perms.funds.add_volunteerprofile %}
   <a href="{% url 'funds:add_volunteer' %}" class="btn btn-sm btn-primary shadow-sm">
     <i class="fa-solid fa-user-plus me-1"></i> Add Volunteer
   </a>
+  {% endif %}
 </div>
 
 <div class="card border-0 shadow-sm mb-4">

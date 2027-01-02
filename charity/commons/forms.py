@@ -16,6 +16,10 @@ class CustomLabeledModelChoiceField(forms.ModelChoiceField):
 
     def clean(self, value):
         if value and self.model:
+            # the queryset may yield dicts, so check membership and load the instance
+            if not self.queryset.filter(pk=value).exists():
+                raise forms.ValidationError(
+                    self.error_messages['invalid_choice'], code='invalid_choice')
             return self.model.objects.get(pk=value)
 
         return super().clean(value)

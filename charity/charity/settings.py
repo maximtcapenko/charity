@@ -110,14 +110,13 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'charity.wsgi.application'
 
-ATOMIC_REQUESTS = True
-
 # Database
 # https://docs.djangoproject.com/en/5.0/ref/settings/#databases
 
 DATABASES = {
     'default': environ.Env().db('DB_URL')
 }
+DATABASES['default']['ATOMIC_REQUESTS'] = True
 
 MIGRATION_MODULES = {
     'eav': 'customfields.eav_migrations',

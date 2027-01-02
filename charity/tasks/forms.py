@@ -27,6 +27,7 @@ class CreateTaskForm(
         InitialMixin.__init__(self)
 
         self.form.project.widget = forms.HiddenInput()
+        self.form.project.disabled = True
 
         self.form.assignee = user_model_choice_field(
             fund=self.project.fund, label='Assignee')

@@ -18,6 +18,7 @@ class CreateCommentForm(
         FormControlMixin.__init__(self)
 
         self.form.author.widget = forms.HiddenInput()
+        self.form.author.disabled = True
         self.form.notes.label = False
         self.form.notes.widget.attrs.update({
             "class": "form-control border-0 bg-light p-3",

@@ -17,6 +17,8 @@ class AddSubmissionForm(
 
         self.form.author.widget = forms.HiddenInput()
         self.form.fund.widget = forms.HiddenInput()
+        self.form.author.disabled = True
+        self.form.fund.disabled = True
         self.form.mailing_group.queryset = MailingGroup.objects.filter(
             fund=self.fund)
         self.form.mailing_template.queryset = MailingTemplate.objects.filter(

@@ -24,7 +24,7 @@
       error = errorParam.get('message')
       const errorModal = new bootstrap.Modal('#errorModal');
       var modalBody = document.querySelector('#errorModal .eror-message');
-      modalBody.innerHTML = decodeURIComponent(escape(atob(error)));
+      modalBody.textContent = decodeURIComponent(escape(atob(error.replace(/-/g, '+').replace(/_/g, '/'))));
       errorModal.show();
     }
   }

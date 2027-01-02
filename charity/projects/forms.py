@@ -26,6 +26,8 @@ class CreateProjectForm(
 
         self.form.author.widget = forms.HiddenInput()
         self.form.fund.widget = forms.HiddenInput()
+        self.form.author.disabled = True
+        self.form.fund.disabled = True
         self.form.leader = user_model_choice_field(
             fund=self.fund, label='Leader')
 

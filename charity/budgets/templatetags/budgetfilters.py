@@ -13,7 +13,9 @@ def budget_is_approved(budget):
 
 @register.filter
 def budget_back_contribution_canbe_added(budget, user):
-    return should_be_approved(budget) and not budget.payout_excess_contribution and budget.avaliable_income_amount > 0
+    return should_be_approved(budget) and not budget.payout_excess_contribution \
+        and budget.avaliable_income_amount > 0 \
+        and requirements.user_should_be_budget_owner(user, budget)
 
 
 @register.filter

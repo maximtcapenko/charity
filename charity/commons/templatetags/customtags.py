@@ -2,6 +2,7 @@ import itertools
 
 from django import template
 from django.urls import reverse
+from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
 from commons import functional
@@ -51,46 +52,50 @@ def dict_value(dictionary, key):
     return dictionary.get(key)
 
 
+def _menu_header(title):
+    return format_html(
+        '<li><a class="dropdown-item" href="#"><strong>{}</strong></a>'
+        '<li><hr class="dropdown-divider"/></li>', title)
+
+
+def _menu_item(url, text, is_new):
+    badge = mark_safe(' <span class="badge rounded-pill bg-danger">new</span>') if is_new else ''
+    return format_html('<li><a class="dropdown-item" href="{}">{}{}</a></li>', url, text, badge)
+
+
+def _menu(items, empty_text):
+    if not items:
+        return format_html('<li><a class="dropdown-item" href="#">{}</a></li>', empty_text)
+
+    return mark_safe(''.join(items))
+
+
 @register.filter(is_safe=True)
 def notifications_list(notifications_queryset):
-    result = ''
+    items = []
     groups = itertools.groupby(notifications_queryset, lambda x: x.title)
 
     for key, group in groups:
-        result += f'<li><a class="dropdown-item" href="#"><strong>{key}</strong></a>'
-        result += f'<li><hr class="dropdown-divider"/></li>'
+        items.append(_menu_header(key))
         for index, notification in enumerate(group):
             url = reverse('view_notification_details', args=[notification.id])
-            if index == 0:
-                result += f'<li><a class="dropdown-item" href="{url}">{notification.short} <span class="badge rounded-pill bg-danger">new</span></a></li>'
-            else:
-                result += f'<li><a class="dropdown-item" href="{url}">{notification.short}</a></li>'
+            items.append(_menu_item(url, notification.short, index == 0))
 
-    if result == '':
-        result += '<li><a class="dropdown-item" href="#">No new notifications</a></li>'
-
-    return mark_safe(result)
+    return _menu(items, 'No new notifications')
 
 
 @register.filter(is_safe=True)
 def active_tasks_list(tasks_queryset):
-    result = ''
+    items = []
     tasks = tasks_queryset.values('id', 'name', 'project__name')
     groups = itertools.groupby(tasks, lambda x: x['project__name'])
     for key, group in groups:
-        result += f'<li><a class="dropdown-item" href="#"><strong>{key}</strong></a>'
-        result += f'<li><hr class="dropdown-divider"/></li>'
+        items.append(_menu_header(key))
         for index, task in enumerate(group):
             url = reverse('tasks:get_details', args=[task['id']])
-            if index == 0:
-                result += f'<li><a class="dropdown-item" href="{url}">{task["name"]} <span class="badge rounded-pill bg-danger">new</span></a></li>'
-            else:
-                result += f'<li><a class="dropdown-item" href="{url}">{task["name"]}</a></li>'
+            items.append(_menu_item(url, task['name'], index == 0))
 
-    if result == '':
-        result += '<li><a class="dropdown-item" href="#">No assigned tasks</a></li>'
-
-    return mark_safe(result)
+    return _menu(items, 'No assigned tasks')
 
 
 @register.tag

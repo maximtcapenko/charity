@@ -14,7 +14,8 @@ from .models import History
 @require_GET
 def get_list(request):
     search_form = SearchHistoryForm(request.user.fund, request.GET)
-    paginator = Paginator(search_form.get_search_queryset(History.objects.all()), DEFAULT_PAGE_SIZE)
+    paginator = Paginator(search_form.get_search_queryset(History.objects.filter(
+        author__volunteer_profile__fund=request.user.fund)), DEFAULT_PAGE_SIZE)
     page = paginator.get_page(request.GET.get('page'))
 
     return render(request, 'history_list.html', {

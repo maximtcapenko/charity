@@ -10,6 +10,7 @@ class CreateProcessForm(forms.ModelForm, FormControlMixin):
         FormControlMixin.__init__(self)
 
         self.fields['fund'].widget = forms.HiddenInput()
+        self.fields['fund'].disabled = True
 
     class Meta:
         model = Process
@@ -26,6 +27,7 @@ class CreateProcessStateForm(
         InitialMixin.__init__(self)
 
         self.form.process.widget = forms.HiddenInput()
+        self.form.process.disabled = True
 
         if self.instance._state.adding:
             self.form.after_state = forms.ModelChoiceField(

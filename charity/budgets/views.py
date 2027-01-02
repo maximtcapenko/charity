@@ -152,6 +152,8 @@ def add_budget_excess_contribution(request, id):
     budget = get_budget_or_404(request, id)
     return_url = reverse('budgets:get_details', args=[id])
 
+    validate_pre_requirements(request, budget, return_url)
+
     return render_generic_form(
         request=request,
         form_class=CreatePayoutExcessContributionForm, context={

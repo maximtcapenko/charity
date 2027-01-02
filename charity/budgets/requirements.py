@@ -1,5 +1,5 @@
 def user_should_be_budget_owner(user, instnce):
-    return user.id in [instnce.manager.id, instnce.author.id]
+    return user.id in [instnce.manager_id, instnce.author_id]
 
 
 def user_should_be_budget_item_editor(user, instance):

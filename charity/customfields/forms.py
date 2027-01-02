@@ -66,6 +66,7 @@ class CustomFieldCreateForm(forms.ModelForm, InitialMixin, FormControlMixin):
         InitialMixin.__init__(self)
 
         self.form.fund.widget = forms.HiddenInput()
+        self.form.fund.disabled = True
 
         if not self.instance._state.adding:
             attr = getattr(self.instance, 'attribute', None)

@@ -1,5 +1,4 @@
 from django.contrib.auth.decorators import user_passes_test
-from django.contrib.contenttypes.models import ContentType
 from django.core.paginator import Paginator
 from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -8,7 +7,7 @@ from django.views.decorators.http import require_http_methods, require_GET, requ
 from commons import DEFAULT_PAGE_SIZE
 from commons.exceptions import ApplicationError
 from commons.functional import resolve_many_2_many_attr, resolve_many_2_many_attr_path, \
-    user_should_be_volunteer, render_generic_form
+    user_should_be_volunteer, render_generic_form, get_fund_target_or_404
 
 from .forms import CreateAttachmentForm
 from .models import Attachment
@@ -18,8 +17,7 @@ from .requirements import file_is_ready_to_be_removed, file_is_ready_to_be_added
 @user_passes_test(user_should_be_volunteer)
 @require_http_methods(['GET', 'POST'])
 def attach_file(request, model, target_id):
-    content_type = ContentType.objects.get(model=model)
-    target = content_type.get_object_for_this_type(pk=target_id)
+    content_type, target = get_fund_target_or_404(model, target_id, request.user.fund)
     return_url = f'{target.url}?tab=files'
     
     if not file_is_ready_to_be_added(target, content_type):
@@ -44,8 +42,7 @@ def attach_file(request, model, target_id):
 @user_passes_test(user_should_be_volunteer)
 @require_POST
 def remove_file(request, id, model, target_id):
-    content_type = ContentType.objects.get(model=model)
-    target = content_type.get_object_for_this_type(pk=target_id)
+    content_type, target = get_fund_target_or_404(model, target_id, request.user.fund)
     return_url = f'{target.url}?tab=files'
     
     files = resolve_many_2_many_attr(Attachment, content_type, target_id)
@@ -60,7 +57,7 @@ def remove_file(request, id, model, target_id):
 @user_passes_test(user_should_be_volunteer)
 @require_POST
 def change_file_access(request, id, model, target_id):
-    content_type = ContentType.objects.get(model=model)
+    content_type, _ = get_fund_target_or_404(model, target_id, request.user.fund)
     files = resolve_many_2_many_attr(Attachment, content_type, target_id)
     file = get_object_or_404(files, pk=id)
     file.is_public = not file.is_public
@@ -70,8 +67,7 @@ def change_file_access(request, id, model, target_id):
 @user_passes_test(user_should_be_volunteer)
 @require_http_methods(['GET', 'POST'])
 def get_list(request, model, target_id):
-    content_type = ContentType.objects.get(model=model)
-    target = content_type.get_object_for_this_type(pk=target_id)
+    content_type, target = get_fund_target_or_404(model, target_id, request.user.fund)
     target_attr = resolve_many_2_many_attr_path(
         Attachment, content_type.model_class())
     files = getattr(target, target_attr)
@@ -92,5 +88,5 @@ def get_list(request, model, target_id):
 @user_passes_test(user_should_be_volunteer)
 @require_GET
 def get_file(request, id):
-    file = get_object_or_404(Attachment, pk=id)
+    file = get_object_or_404(Attachment.objects.filter(fund=request.user.fund), pk=id)
     return FileResponse(file.file, as_attachment=True, filename=file.file.name)

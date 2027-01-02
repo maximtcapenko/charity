@@ -1,3 +1,4 @@
+import functools
 import uuid
 
 from django.core.paginator import Paginator
@@ -82,7 +83,9 @@ def get_submission_details(request, id):
 @user_passes_test(user_should_be_volunteer)
 @require_GET
 def get_submission_logs_ajax(request, id, session_id):
-    logs = SubmissionLog.objects.filter(submission__id=id, session_id=session_id).all()
+    submission = get_object_or_404(
+        Submission.objects.filter(fund=request.user.fund), pk=id)
+    logs = SubmissionLog.objects.filter(submission=submission, session_id=session_id)
     from django.template import loader
     template = loader.get_template('partials/submission_logs_list.html')
     return JsonResponse({
@@ -150,7 +153,10 @@ def send_submission(request, id):
             status=SubmissionSentStatus.QUEUED)
     
         from django.conf import settings
-        send_submssions.apply_async(args=[submission_log.id], queue=settings.DEFAULT_QUEUE_NAME)
+        # the worker must not look for the log before the request commits
+        transaction.on_commit(functools.partial(
+            send_submssions.apply_async,
+            args=[submission_log.id], queue=settings.DEFAULT_QUEUE_NAME))
 
     view_url = reverse('submissions:get_submission_details', args=[id])
     return redirect(f'{view_url}?tab=logs&session_id={session_id}&watch=true')

@@ -99,6 +99,7 @@ def get_details(request, id):
         Process.objects
         .annotate(
             active_project_count=models.Count('projects', distinct=True))
+        .filter(fund=request.user.fund)
         .values('id', 'name', 'date_created',
                 'is_inactive', 'notes', 'active_project_count'), pk=id)
 

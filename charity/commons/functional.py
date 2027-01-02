@@ -1,10 +1,11 @@
 import importlib
 
 from django import forms
-from django.http import HttpResponseNotAllowed
+from django.http import Http404, HttpResponseNotAllowed
 from django.contrib.auth.models import User
+from django.contrib.contenttypes.models import ContentType
 from django.core.paginator import Paginator
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 
 from . import DEFAULT_PAGE_SIZE
 from .exceptions import NullArgumentError
@@ -15,6 +16,28 @@ from .utils import DictObjectWrapper, WrappedPage
 
 def user_should_be_volunteer(user):
     return hasattr(user, 'fund') and user.fund is not None
+
+
+# path to the owning fund for every model that accepts comments or files
+TARGET_FUND_PATHS = {
+    'ward': 'fund',
+    'task': 'project__fund',
+    'taskstate': 'state_tasks__project__fund',
+}
+
+
+def get_fund_target_or_404(model, pk, fund):
+    """
+    Returns `(content_type, target)` only if the target belongs to `fund`
+    """
+    path = TARGET_FUND_PATHS.get(model)
+    if not path:
+        raise Http404
+
+    content_type = ContentType.objects.get(model=model)
+    queryset = content_type.model_class().objects.filter(**{path: fund})
+
+    return content_type, get_object_or_404(queryset, pk=pk)
 
 
 def user_should_be_superuser(user):

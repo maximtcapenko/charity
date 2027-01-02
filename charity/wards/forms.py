@@ -21,6 +21,7 @@ class CreateWardForm(BaseCustomFieldsModelForm, FormControlMixin,
         FormControlMixin.__init__(self)
 
         self.fields['fund'].widget = forms.HiddenInput()
+        self.fields['fund'].disabled = True
         self.fields['cover'].widget = ImagePreviewWidget(
             attrs={'class': 'form-control'},
             accept='image/jpeg, image/png'
@@ -85,6 +86,7 @@ class AttachWardToTargetForm(
         super().__init__(*args, **kwargs)
         InitialMixin.__init__(self)
         self.validators = validators
+        self.form.ward.queryset = Ward.objects.filter(fund=self.target.fund)
 
     ward = forms.ModelChoiceField(Ward.objects, required=True, label='Ward')
 

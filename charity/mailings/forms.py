@@ -72,6 +72,8 @@ class AddMailingTemplateForm(forms.ModelForm, FormControlMixin, InitialMixin):
         
         self.form.fund.widget = forms.HiddenInput()
         self.form.author.widget = forms.HiddenInput()
+        self.form.fund.disabled = True
+        self.form.author.disabled = True
         self.form.content_type.queryset = ContentType.objects.filter(
             model__in=[
                 'ward'])
